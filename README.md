@@ -1,73 +1,118 @@
 # ImageScan — Figma Plugin
 
-Generate AI images with DALL·E 3 and scan your entire Figma workspace for duplicate image usage.
+> Find duplicate images across all pages in a Figma file — instantly.
+
+ImageScan scans every layer in your Figma file, groups images by their unique hash, and surfaces any image used in more than one place. Jump directly to any usage with one click, even if it's on a different page.
 
 ---
 
 ## Features
 
-| Feature | Description |
-|---|---|
-| **AI Image Generation** | Generate images via DALL·E 3 (OpenAI) directly inside Figma |
-| **Place on Canvas** | Drop the generated image directly onto the current page |
-| **Workspace Scan** | Scan every page in the document for image fills |
-| **Duplicate Detection** | Groups identical images by hash — highlights which ones appear more than once |
-| **Jump to Layer** | Click any usage to navigate to that exact node (auto-switches pages) |
+|                         |                                                                         |
+| ----------------------- | ----------------------------------------------------------------------- |
+| **Duplicate Detection** | Flags every image used in 2+ layers across all pages                    |
+| **Thumbnail Preview**   | See the actual image next to each result                                |
+| **Jump to Layer**       | Click any usage to navigate directly to that node — auto-switches pages |
+| **Stats at a Glance**   | Total images, duplicate groups, unique images, and pages scanned        |
+| **Filter Results**      | Toggle between All / Duplicates / Unique                                |
+| **Fully Offline**       | No API keys, no network requests — runs entirely inside Figma           |
 
 ---
 
-## Installation (Local / Development)
+## Installation
 
-1. In Figma desktop, open **Plugins → Development → Import plugin from manifest…**
-2. Select the `manifest.json` file from this folder.
-3. Run the plugin via **Plugins → Development → ImageScan**.
+### From Figma Community _(coming soon)_
 
-> The plugin runs entirely locally. Your OpenAI API key is **never sent to any server other than OpenAI**.
+Search for **ImageScan** in the Figma Community and click **Install**.
 
----
+### Local / Development
 
-## Files
-
-```
-figma-image-plugin/
-├── manifest.json   — Figma plugin descriptor
-├── code.js         — Plugin sandbox logic (runs in Figma)
-├── ui.html         — Plugin UI (runs in browser iframe)
-└── README.md       — This file
-```
+1. Clone this repo
+   ```bash
+   git clone https://github.com/YOUR_USERNAME/figma-image-scan.git
+   cd figma-image-scan
+   npm install
+   ```
+2. In Figma Desktop: **Plugins → Development → Import plugin from manifest…**
+3. Select `manifest.json` from the cloned folder
+4. Run via **Plugins → Development → ImageScan**
 
 ---
 
 ## Usage
 
-### Generate Tab
-1. Paste your OpenAI API key (`sk-...`) in the API KEY field.
-2. Write a prompt and choose size / quality / style.
-3. Click **Generate Image** — preview appears in the panel.
-4. Click **Place onto Canvas** to add it to your current Figma page.
-5. The plugin auto-scans after placing so duplicates are tracked immediately.
-
-### Scan Tab
-1. Click **Scan All Pages** to traverse the entire document.
-2. Every image fill is indexed by its unique hash.
-3. **DUPLICATE** badge = same image used in 2+ layers.
-4. Expand any group to see all usages with page and layer name.
-5. Click **→ Go** to jump directly to that layer (even on another page).
+1. Open any Figma file
+2. Run the plugin
+3. Click **Scan File**
+4. Results are grouped by image — duplicates appear at the top with a ⚠ badge
+5. Expand any group to see all usages (layer name + page)
+6. Click **→ Go** on any usage to jump directly to that layer
 
 ---
 
-## Requirements
+## Development
 
-- Figma Desktop App (plugins cannot run in the browser)
-- An OpenAI API key with DALL·E 3 access (for the Generate tab)
-- Internet access (for image generation only; scanning is fully offline)
+### Prerequisites
+
+- Node.js 16+
+- Figma Desktop App
+
+### Setup
+
+```bash
+npm install
+```
+
+### Build
+
+```bash
+npx tsc
+# or watch mode
+npm run watch
+```
+
+### Project structure
+
+```
+├── code.ts          — Plugin logic (Figma sandbox)
+├── code.js          — Compiled output — do not edit directly
+├── ui.html          — Plugin UI (iframe)
+├── manifest.json    — Figma plugin config
+├── tsconfig.json    — TypeScript config
+└── package.json
+```
+
+> Edit `code.ts`, not `code.js`. Run `npx tsc` to recompile. Figma reads `code.js` at runtime.
 
 ---
 
 ## How Duplicate Detection Works
 
-Figma stores images as deduplicated blobs referenced by a SHA-256-like `imageHash`. This plugin reads the `imageHash` of every `IMAGE` fill across all layers and all pages, groups them, and flags any hash appearing more than once. This means:
+Figma stores every imported image as a deduplicated blob identified by a unique `imageHash`. ImageScan reads the `imageHash` from every `IMAGE` fill across all layers and all pages, then groups nodes that share the same hash.
 
-- Two `RECTANGLE` nodes with the exact same imported photo → **DUPLICATE**
-- Same image scaled differently or with different opacity → still **DUPLICATE** (same hash)
-- Two visually similar but separately imported images → **not** flagged (different hash)
+```
+Same photo imported twice          → DUPLICATE  (identical hash)
+Same image, different scale/opacity → DUPLICATE  (hash is content-based, not style)
+Similar-looking but re-imported    → NOT flagged (different hash)
+```
+
+---
+
+## Roadmap
+
+- [ ] Cross-file scanning via Figma REST API
+- [ ] Export duplicate report as CSV
+- [ ] Bulk select all instances of a duplicate
+- [ ] Replace all instances of a duplicate with a single source
+
+---
+
+## Contributing
+
+PRs and issues welcome. Please open an issue first for any significant changes.
+
+---
+
+## License
+
+MIT
