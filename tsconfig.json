@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["ES2017", "DOM"],
+    "strict": true,
+    "moduleResolution": "node",
+    "module": "commonjs",
+    "outDir": "./",
+    "rootDir": "./",
+    "typeRoots": ["./node_modules/@types", "./node_modules/@figma"],
+    "types": ["@figma/plugin-typings"]
+  },
+  "include": ["code.ts"]
+}

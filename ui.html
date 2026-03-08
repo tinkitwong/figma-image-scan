@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>ImageScan</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap");
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #0d0d12;
+        --surface: #17171f;
+        --surface2: #1f1f2a;
+        --border: #2c2c3a;
+        --accent: #6e57ff;
+        --green: #3effa0;
+        --warn: #ffb84a;
+        --red: #ff5e7d;
+        --text: #e6e4f4;
+        --muted: #64637a;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Syne", sans-serif;
+        font-size: 13px;
+      }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+
+      /* ── Header ── */
+      .header {
+        padding: 14px 16px 12px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .logo {
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: -0.4px;
+      }
+      .logo em {
+        color: var(--accent);
+        font-style: normal;
+      }
+      .file-name {
+        font-family: "DM Mono", monospace;
+        font-size: 10px;
+        color: var(--muted);
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* ── Toolbar ── */
+      .toolbar {
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn-scan {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        padding: 8px 14px;
+        font-family: "Syne", sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.18s;
+      }
+      .btn-scan:hover {
+        background: #8470ff;
+        box-shadow: 0 4px 16px rgba(110, 87, 255, 0.4);
+      }
+      .btn-scan:disabled {
+        background: var(--border);
+        color: var(--muted);
+        cursor: not-allowed;
+        box-shadow: none;
+      }
+
+      .filter-group {
+        display: flex;
+        gap: 4px;
+        margin-left: auto;
+      }
+      .filter-btn {
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 5px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--muted);
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .filter-btn.active {
+        background: var(--surface2);
+        color: var(--text);
+        border-color: var(--accent);
+      }
+
+      /* ── Stats bar ── */
+      .stats {
+        padding: 8px 16px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        display: none;
+        gap: 16px;
+      }
+      .stats.visible {
+        display: flex;
+      }
+      .stat {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .stat-val {
+        font-size: 16px;
+        font-weight: 800;
+      }
+      .stat-val.warn {
+        color: var(--warn);
+      }
+      .stat-val.green {
+        color: var(--green);
+      }
+      .stat-label {
+        font-family: "DM Mono", monospace;
+        font-size: 9px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+      }
+      .stat-divider {
+        width: 1px;
+        background: var(--border);
+        align-self: stretch;
+      }
+
+      /* ── Body ── */
+      .body {
+        flex: 1;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
+      }
+
+      /* ── Empty / loading states ── */
+      .state-view {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        padding: 32px;
+        text-align: center;
+        gap: 10px;
+      }
+      .state-icon {
+        font-size: 40px;
+        line-height: 1;
+      }
+      .state-title {
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .state-sub {
+        font-size: 11px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .spinner {
+        width: 26px;
+        height: 26px;
+        border: 3px solid var(--border);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.65s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* ── Result groups ── */
+      .group {
+        border-bottom: 1px solid var(--border);
+        transition: background 0.15s;
+      }
+      .group-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 16px;
+        cursor: pointer;
+      }
+      .group-header:hover {
+        background: var(--surface);
+      }
+
+      .thumb {
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
+        object-fit: cover;
+        flex-shrink: 0;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+      }
+      .thumb-placeholder {
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
+        flex-shrink: 0;
+        background: var(--surface2);
+        border: 1px dashed var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+      }
+
+      .group-meta {
+        flex: 1;
+        min-width: 0;
+      }
+      .group-title {
+        font-size: 11px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 3px;
+      }
+      .pill {
+        font-size: 9px;
+        font-weight: 700;
+        padding: 1px 6px;
+        border-radius: 99px;
+        letter-spacing: 0.3px;
+      }
+      .pill-dup {
+        background: rgba(255, 184, 74, 0.18);
+        color: var(--warn);
+        border: 1px solid rgba(255, 184, 74, 0.3);
+      }
+      .pill-unique {
+        background: rgba(62, 255, 160, 0.1);
+        color: var(--green);
+        border: 1px solid rgba(62, 255, 160, 0.2);
+      }
+      .group-hash {
+        font-family: "DM Mono", monospace;
+        font-size: 9px;
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .chevron {
+        color: var(--muted);
+        font-size: 11px;
+        transition: transform 0.2s;
+        flex-shrink: 0;
+      }
+      .group.open .chevron {
+        transform: rotate(90deg);
+      }
+
+      /* ── Usage list ── */
+      .usages {
+        display: none;
+      }
+      .group.open .usages {
+        display: block;
+      }
+
+      .usage {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 16px 7px 66px;
+        border-top: 1px solid var(--border);
+        cursor: pointer;
+        transition: background 0.12s;
+      }
+      .usage:hover {
+        background: var(--surface2);
+      }
+
+      .usage-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--accent);
+        flex-shrink: 0;
+      }
+      .usage-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .usage-node {
+        font-size: 11px;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .usage-page {
+        font-family: "DM Mono", monospace;
+        font-size: 9px;
+        color: var(--muted);
+        margin-top: 1px;
+      }
+      .goto {
+        font-family: "DM Mono", monospace;
+        font-size: 9px;
+        color: var(--accent);
+        background: none;
+        border: none;
+        cursor: pointer;
+        flex-shrink: 0;
+        padding: 0;
+      }
+      .goto:hover {
+        text-decoration: underline;
+      }
+
+      /* ── Footer ── */
+      .footer {
+        padding: 8px 16px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: flex-end;
+      }
+      .btn-close {
+        font-family: "DM Mono", monospace;
+        font-size: 10px;
+        color: var(--muted);
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 4px 0;
+      }
+      .btn-close:hover {
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Header -->
+      <div class="header">
+        <div class="logo">Image<em>Scan</em></div>
+        <div class="file-name" id="fileName">—</div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <button class="btn-scan" id="scanBtn" onclick="startScan()">
+          <span>⬡</span> Scan File
+        </button>
+        <div class="filter-group" id="filterGroup" style="display: none">
+          <button class="filter-btn active" onclick="setFilter('all', this)">
+            All
+          </button>
+          <button class="filter-btn" onclick="setFilter('duplicates', this)">
+            ⚠ Dupes
+          </button>
+          <button class="filter-btn" onclick="setFilter('unique', this)">
+            ✓ Unique
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats" id="stats">
+        <div class="stat">
+          <div class="stat-val" id="statTotal">0</div>
+          <div class="stat-label">Images</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat">
+          <div class="stat-val warn" id="statDupes">0</div>
+          <div class="stat-label">Dup Groups</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat">
+          <div class="stat-val green" id="statUnique">0</div>
+          <div class="stat-label">Unique</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat">
+          <div class="stat-val" id="statPages">0</div>
+          <div class="stat-label">Pages</div>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body" id="body">
+        <div class="state-view" id="stateView">
+          <div class="state-icon">⬡</div>
+          <div class="state-title">Ready to scan</div>
+          <div class="state-sub">
+            Click "Scan File" to find duplicate images<br />across all pages in
+            this file.
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="footer">
+        <button
+          class="btn-close"
+          onclick="
+            parent.postMessage({ pluginMessage: { type: 'CLOSE' } }, '*')
+          "
+        >
+          Close plugin
+        </button>
+      </div>
+    </div>
+
+    <script>
+      // ── State ──────────────────────────────────────────────────────────────────
+      let allResults = [];
+      let currentFilter = "all";
+
+      // Show file name on load
+      document.getElementById("fileName").textContent = "Current file";
+
+      // ── Scan ───────────────────────────────────────────────────────────────────
+      function startScan() {
+        const btn = document.getElementById("scanBtn");
+        btn.disabled = true;
+        btn.innerHTML =
+          '<div class="spinner" style="width:14px;height:14px;border-width:2px;"></div> Scanning…';
+
+        setBodyState("loading");
+        parent.postMessage({ pluginMessage: { type: "SCAN" } }, "*");
+      }
+
+      // ── Render ─────────────────────────────────────────────────────────────────
+      function setBodyState(state, message) {
+        const body = document.getElementById("body");
+        if (state === "loading") {
+          body.innerHTML = `<div class="state-view"><div class="spinner"></div><div class="state-sub">Scanning all pages…</div></div>`;
+        } else if (state === "empty") {
+          body.innerHTML = `<div class="state-view"><div class="state-icon">🖼</div><div class="state-title">No images found</div><div class="state-sub">This file has no image fills across any page.</div></div>`;
+        } else if (state === "error") {
+          body.innerHTML = `<div class="state-view"><div class="state-icon">⚠</div><div class="state-title">Error</div><div class="state-sub">${message}</div></div>`;
+        }
+      }
+
+      function renderResults() {
+        const filtered = allResults.filter((r) => {
+          if (currentFilter === "duplicates") return r.isDuplicate;
+          if (currentFilter === "unique") return !r.isDuplicate;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          document.getElementById("body").innerHTML =
+            `<div class="state-view"><div class="state-icon">✓</div><div class="state-title">Nothing here</div><div class="state-sub">No results match this filter.</div></div>`;
+          return;
+        }
+
+        document.getElementById("body").innerHTML = filtered
+          .map(
+            (r, idx) => `
+      <div class="group ${r.isDuplicate ? "dup" : ""}" id="g${idx}">
+        <div class="group-header" onclick="toggle(${idx})">
+          ${
+            r.thumbnail
+              ? `<img class="thumb" src="${r.thumbnail}" />`
+              : `<div class="thumb-placeholder">🖼</div>`
+          }
+          <div class="group-meta">
+            <div class="group-title">
+              Used ${r.count}×
+              ${
+                r.isDuplicate
+                  ? `<span class="pill pill-dup">DUPLICATE</span>`
+                  : `<span class="pill pill-unique">UNIQUE</span>`
+              }
+            </div>
+            <div class="group-hash">${r.hash}</div>
+          </div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="usages">
+          ${r.usages
+            .map(
+              (u) => `
+            <div class="usage" onclick="focusNode('${u.nodeId}','${u.pageId}')">
+              <div class="usage-dot"></div>
+              <div class="usage-info">
+                <div class="usage-node">${esc(u.nodeName)}</div>
+                <div class="usage-page">${esc(u.pageName)}</div>
+              </div>
+              <button class="goto">→ Go</button>
+            </div>
+          `,
+            )
+            .join("")}
+        </div>
+      </div>
+    `,
+          )
+          .join("");
+      }
+
+      function toggle(idx) {
+        document.getElementById(`g${idx}`).classList.toggle("open");
+      }
+
+      function focusNode(nodeId, pageId) {
+        parent.postMessage(
+          { pluginMessage: { type: "FOCUS_NODE", nodeId, pageId } },
+          "*",
+        );
+      }
+
+      function setFilter(f, el) {
+        currentFilter = f;
+        document
+          .querySelectorAll(".filter-btn")
+          .forEach((b) => b.classList.remove("active"));
+        el.classList.add("active");
+        renderResults();
+      }
+
+      function esc(s) {
+        return s
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      // ── Messages from plugin ───────────────────────────────────────────────────
+      window.onmessage = (event) => {
+        const msg = event.data.pluginMessage;
+        if (!msg) return;
+
+        const btn = document.getElementById("scanBtn");
+
+        switch (msg.type) {
+          case "SCAN_RESULT": {
+            allResults = msg.results;
+            const dupCount = allResults.filter((r) => r.isDuplicate).length;
+            const uniqueCount = allResults.filter((r) => !r.isDuplicate).length;
+            const pageSet = new Set(
+              allResults.flatMap((r) => r.usages.map((u) => u.pageId)),
+            );
+
+            // Stats
+            document.getElementById("statTotal").textContent =
+              allResults.length;
+            document.getElementById("statDupes").textContent = dupCount;
+            document.getElementById("statUnique").textContent = uniqueCount;
+            document.getElementById("statPages").textContent = pageSet.size;
+            document.getElementById("stats").classList.add("visible");
+            document.getElementById("filterGroup").style.display = "flex";
+
+            btn.disabled = false;
+            btn.innerHTML = "<span>⬡</span> Re-scan";
+
+            if (allResults.length === 0) {
+              setBodyState("empty");
+            } else {
+              renderResults();
+            }
+            break;
+          }
+
+          case "ERROR": {
+            setBodyState("error", msg.message);
+            btn.disabled = false;
+            btn.innerHTML = "<span>⬡</span> Scan File";
+            break;
+          }
+        }
+      };
+    </script>
+  </body>
+</html>
